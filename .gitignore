@@ -1,0 +1,13 @@
+# Binary
+server
+
+# Environment
+.env
+.env.*
+
+# Go
+*.test
+*.out
+
+# OS
+.DS_Store

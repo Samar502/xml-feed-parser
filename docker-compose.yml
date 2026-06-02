@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xml_parser_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: xml_parser
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # Use 127.0.0.1 (not localhost) to bypass the Unix socket and test the
+      # TCP port that the app will actually connect on.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    build: .
+    container_name: xml_parser_app
+    ports:
+      - "8080:8080"
+    # Wait until MySQL's healthcheck passes before starting the app.
+    # ConnectWithRetry in main.go adds a second layer of protection for the
+    # small window between healthcheck passing and full readiness.
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: xml_parser
+      SERVER_PORT: "8080"
+      WORKER_COUNT: "10"
+      FETCH_TIMEOUT_SECONDS: "30"
+      MAX_RETRIES: "3"
+      GIN_MODE: release
+
+volumes:
+  mysql_data:
